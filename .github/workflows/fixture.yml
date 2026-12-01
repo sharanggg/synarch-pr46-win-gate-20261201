@@ -1,0 +1,12 @@
+name: Fixture pull request
+on: workflow_dispatch
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls" -f head=fixture-review -f base=main -f title="Synthetic Windows acceptance" -f body="Disposable test data."
