@@ -1,7 +1,7 @@
 name: Fixture pull request
 on: workflow_dispatch
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 jobs:
   fixture:
@@ -9,4 +9,12 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/pulls" -f head=fixture-review -f base=main -f title="Synthetic Windows acceptance" -f body="Disposable test data."
+        run: |
+          set -euo pipefail
+          branch=fixture-bot-review
+          base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          base_tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$base" --jq .tree.sha)
+          tree=$(jq -n --arg base "$base_tree" '{base_tree:$base,tree:[{path:"fixture.txt",mode:"100644",type:"blob",content:"Synthetic review target from the fixture bot.\n"}]}' | gh api "repos/$GITHUB_REPOSITORY/git/trees" --input - --jq .sha)
+          commit=$(jq -n --arg tree "$tree" --arg base "$base" '{message:"Synthetic fixture bot commit",tree:$tree,parents:[$base]}' | gh api "repos/$GITHUB_REPOSITORY/git/commits" --input - --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/heads/$branch -f sha="$commit"
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$branch" -f base=main -f title="Synthetic bot-authored Windows acceptance" -f body="Disposable test data."
